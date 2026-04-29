@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MakeDeal 配置编辑器</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; }
+.header { background: #16213e; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0f3460; }
+.header h1 { font-size: 18px; color: #e94560; }
+.header-btns { display: flex; gap: 8px; }
+.header-btns button { padding: 6px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.btn-load { background: #0f3460; color: #e0e0e0; }
+.btn-export { background: #533483; color: #e0e0e0; }
+.btn-save { background: #e94560; color: #fff; }
+.btn-reset { background: #555; color: #e0e0e0; }
+.tabs { display: flex; flex-wrap: wrap; background: #16213e; padding: 0 10px; border-bottom: 1px solid #0f3460; }
+.tab { padding: 10px 16px; cursor: pointer; font-size: 13px; border-bottom: 2px solid transparent; white-space: nowrap; color: #888; transition: all 0.2s; }
+.tab:hover { color: #e0e0e0; background: #1a1a3e; }
+.tab.active { color: #e94560; border-bottom-color: #e94560; }
+.content { padding: 16px; max-width: 1400px; margin: 0 auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+.section { background: #16213e; border-radius: 8px; padding: 16px; margin-bottom: 16px; border: 1px solid #0f3460; }
+.section h3 { color: #e94560; font-size: 15px; margin-bottom: 12px; border-bottom: 1px solid #0f3460; padding-bottom: 8px; }
+.section h4 { color: #c0c0c0; font-size: 13px; margin: 10px 0 8px; }
+.kv-row { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
+.kv-row input, .kv-row select { background: #1a1a2e; border: 1px solid #0f3460; color: #e0e0e0; padding: 6px 10px; border-radius: 4px; font-size: 13px; }
+.kv-row input:focus, .kv-row select:focus { border-color: #e94560; outline: none; }
+.kv-row .key { width: 120px; }
+.kv-row .val { width: 180px; }
+.btn-sm { padding: 4px 10px; border: none; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: 600; margin: 0 2px; }
+.btn-add { background: #0f3460; color: #e0e0e0; }
+.btn-del { background: #e94560; color: #fff; }
+.btn-copy { background: #533483; color: #e0e0e0; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.form-item { display: flex; flex-direction: column; gap: 4px; }
+.form-item label { font-size: 12px; color: #aaa; }
+.form-item input, .form-item select { background: #1a1a2e; border: 1px solid #0f3460; color: #e0e0e0; padding: 6px 10px; border-radius: 4px; font-size: 13px; }
+.form-item input:focus, .form-item select:focus { border-color: #e94560; outline: none; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid #0f3460; }
+th { color: #aaa; font-weight: 600; font-size: 12px; }
+td input { background: #1a1a2e; border: 1px solid #0f3460; color: #e0e0e0; padding: 4px 8px; border-radius: 3px; font-size: 13px; width: 100%; }
+td input:focus { border-color: #e94560; outline: none; }
+.strategy-card { background: #1a1a2e; border: 1px solid #0f3460; border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+.strategy-card h4 { margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+.array-editor { margin: 6px 0; }
+.array-row { display: flex; gap: 4px; margin-bottom: 4px; align-items: center; }
+.array-row input { background: #1a1a2e; border: 1px solid #0f3460; color: #e0e0e0; padding: 4px 6px; border-radius: 3px; font-size: 12px; width: 60px; text-align: center; }
+.nested-obj { background: #0d1b36; border: 1px solid #0f3460; border-radius: 4px; padding: 8px; margin: 6px 0; }
+.coeff-table td input { width: 80px; }
+textarea.json-preview { width: 100%; min-height: 600px; background: #0d0d1a; border: 1px solid #0f3460; color: #e0e0e0; padding: 12px; border-radius: 6px; font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; resize: vertical; }
+.help-text { color: #888; font-size: 11px; margin-top: 4px; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.badge { background: #e94560; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+.modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+.modal.active { display: flex; }
+.modal-content { background: #16213e; border: 1px solid #0f3460; border-radius: 8px; padding: 20px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-content h3 { color: #e94560; margin-bottom: 12px; }
+.modal-content textarea { width: 100%; min-height: 200px; background: #0d0d1a; border: 1px solid #0f3460; color: #e0e0e0; padding: 10px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 12px; }
+.modal-btns { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+select { background: #1a1a2e; border: 1px solid #0f3460; color: #e0e0e0; padding: 6px 10px; border-radius: 4px; font-size: 13px; }
+summary { cursor: pointer; color: #e94560; font-weight: 600; font-size: 13px; padding: 4px 0; }
+details { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>MakeDeal 配置编辑器</h1>
+  <div class="header-btns">
+    <button class="btn-load" onclick="document.getElementById('loadModal').classList.add('active')">📥 导入 JSON</button>
+    <button class="btn-export" onclick="showExport()">📤 导出 JSON</button>
+    <button class="btn-save" onclick="downloadJSON()">💾 下载 JSON 文件</button>
+    <button class="btn-reset" onclick="if(confirm('确定重置所有修改？')) loadData(originalData)">🔄 重置</button>
+  </div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div class="content" id="content"></div>
+
+<!-- Import Modal -->
+<div class="modal" id="loadModal">
+  <div class="modal-content">
+    <h3>导入 JSON 配置</h3>
+    <p class="help-text">粘贴完整的 JSON 配置，或选择文件上传</p>
+    <input type="file" id="fileInput" accept=".json" onchange="handleFileLoad(event)" style="margin:8px 0">
+    <textarea id="importArea" placeholder="在此粘贴 JSON..."></textarea>
+    <div class="modal-btns">
+      <button class="btn-sm" style="background:#555;color:#fff" onclick="document.getElementById('loadModal').classList.remove('active')">取消</button>
+      <button class="btn-save" onclick="importJSON()">导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal" id="exportModal">
+  <div class="modal-content">
+    <h3>导出 JSON 配置</h3>
+    <textarea id="exportArea" readonly></textarea>
+    <div class="modal-btns">
+      <button class="btn-sm" style="background:#555;color:#fff" onclick="document.getElementById('exportModal').classList.remove('active')">关闭</button>
+      <button class="btn-save" onclick="copyExport()">复制到剪贴板</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA LAYER ====================
+let data = {};
+let originalData = {};
+
+const defaultData = {
+  "MakeDeal": {},
+  "NoShuffMakeDeal": {},
+  "MakeDealCommonArgs": { "MaxCardsValue": 121, "MinCardsValue": 16, "GroupDataExp": {} },
+  "MakeDealStrategy": { "default": { "MakeDealType": 1, "BeginMakeNum": 10, "BeginSelectBanker": 15, "FirstChairHandCount": 5, "FirstChairBombCount": 2, "FirstChairBigCardsCount": 4, "OtherChairHandCount": 6, "OtherChairBombCount": 2, "OtherChairBigCardsCount": 3, "BigCardsTo": 2, "TargetValue": 0.6, "TargetRound": 4, "CouPaiStrategy": [[4,13,6,5,3,2]] } },
+  "StartDeal": { "ReadCardsFromFile": 0, "Chair0": "", "Chair1": "", "Chair2": "", "Bottom": "", "Total": "" },
+  "PlayerMakeDealRule": { "IsEnable": 1, "RoomRule": {}, "NewUserSpecDeposit": {}, "NewUserDealCardGroups2": {}, "NewUserSpecCards": {}, "NewUserDealCardGroups": [] },
+  "NoShuffStrategy": { "BombLow": 1, "BombHight": 3, "ThreeLow": 2, "ThreeHight": 5, "StraightLow": 1, "StraightHight": 2 },
+  "NoShuffCardValue": {},
+  "NoShuffCardType": {},
+  "NoShuffCountValue": {},
+  "NoShuffProbability": {},
+  "NoShuff2KProbability": {},
+  "HandCardScore": { "v1": {}, "roomids": {} }
+};
+
+function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+function loadData(src) {
+  data = deepClone(src);
+  originalData = deepClone(src);
+  renderAll();
+}
+
+// ==================== TAB SYSTEM ====================
+const tabs = [
+  { id: 'makedeal', label: '🎯 房间→策略', render: renderMakeDeal },
+  { id: 'noshuffmakedeal', label: '🔀 不洗牌房间', render: renderNoShuffMakeDeal },
+  { id: 'commonargs', label: '⚙️ 通用参数', render: renderCommonArgs },
+  { id: 'strategy', label: '📋 策略定义', render: renderStrategy },
+  { id: 'startdeal', label: '🃏 起始发牌', render: renderStartDeal },
+  { id: 'playerrule', label: '👤 玩家规则', render: renderPlayerRule },
+  { id: 'noshuff', label: '🎲 不洗牌策略', render: renderNoShuff },
+  { id: 'handcard', label: '📊 手牌评分', render: renderHandCard },
+  { id: 'json', label: '📝 JSON 预览', render: renderJsonPreview }
+];
+
+function renderAll() {
+  // Render tabs
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = tabs.map((t, i) =>
+    `<div class="tab${i === 0 ? ' active' : ''}" data-tab="${t.id}" onclick="switchTab('${t.id}')">${t.label}</div>`
+  ).join('');
+
+  // Render panels
+  const contentEl = document.getElementById('content');
+  contentEl.innerHTML = tabs.map((t, i) =>
+    `<div class="panel${i === 0 ? ' active' : ''}" id="panel-${t.id}"></div>`
+  ).join('');
+
+  // Initial render
+  tabs.forEach(t => t.render());
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${id}"]`).classList.add('active');
+  document.getElementById(`panel-${id}`).classList.add('active');
+  tabs.find(t => t.id === id).render();
+}
+
+// ==================== HELPERS ====================
+function html(parts, ...args) { let s = ''; parts.forEach((p, i) => { s += p + (args[i] || ''); }); return s; }
+
+function kvEditor(containerId, obj, keyLabel, valLabel, valType, onUpdate) {
+  let html = `<div id="${containerId}">`;
+  const keys = Object.keys(obj);
+  keys.forEach((k, i) => {
+    html += `<div class="kv-row">
+      <input class="key" value="${k}" placeholder="${keyLabel || 'Key'}" onchange="updateKV('${containerId}',${i},'key',this.value)" />
+      ${valType === 'select' ? `<select class="val" onchange="updateKV('${containerId}',${i},'val',this.value)">${getStrategyOptions(obj[k])}</select>` :
+        `<input class="val" value="${obj[k]}" placeholder="${valLabel || 'Value'}" type="${valType === 'number' ? 'number' : 'text'}" step="any" onchange="updateKV('${containerId}',${i},'val',this.value)" />`}
+      <button class="btn-sm btn-del" onclick="deleteKV('${containerId}',${i},'${k}')">✕</button>
+    </div>`;
+  });
+  html += `</div>
+    <button class="btn-sm btn-add" onclick="addKV('${containerId}','${valType}')">+ 添加行</button>`;
+  return html;
+}
+
+function getStrategyOptions(currentVal) {
+  const strategies = data.MakeDealStrategy || {};
+  return Object.keys(strategies).map(s => `<option value="${s}" ${s === currentVal ? 'selected' : ''}>${s}</option>`).join('');
+}
+
+// ==================== TAB 1: MakeDeal ====================
+function renderMakeDeal() {
+  const panel = document.getElementById('panel-makedeal');
+  if (!panel) return;
+  const obj = data.MakeDeal || {};
+  panel.innerHTML = `<div class="section">
+    <h3>房间ID → 策略名称映射</h3>
+    <p class="help-text">每个房间ID对应一个发牌策略（在"策略定义"标签页中配置）</p>
+    ${kvEditor('kv-makedeal', obj, '房间ID', '策略名称', 'select')}
+  </div>`;
+  window._kvState = window._kvState || {};
+  window._kvState['kv-makedeal'] = { obj, valType: 'select' };
+}
+
+// ==================== TAB 2: NoShuffMakeDeal ====================
+function renderNoShuffMakeDeal() {
+  const panel = document.getElementById('panel-noshuffmakedeal');
+  if (!panel) return;
+  const obj = data.NoShuffMakeDeal || {};
+  panel.innerHTML = `<div class="section">
+    <h3>不洗牌房间ID → 值</h3>
+    <p class="help-text">标记哪些房间使用不洗牌模式</p>
+    ${kvEditor('kv-noshuffmakedeal', obj, '房间ID', '值', 'number')}
+  </div>`;
+  window._kvState['kv-noshuffmakedeal'] = { obj, valType: 'number' };
+}
+
+// ==================== TAB 3: CommonArgs ====================
+function renderCommonArgs() {
+  const panel = document.getElementById('panel-commonargs');
+  if (!panel) return;
+  const ca = data.MakeDealCommonArgs || { MaxCardsValue: 121, MinCardsValue: 16, GroupDataExp: {} };
+  let h = `<div class="section">
+    <h3>通用参数</h3>
+    <div class="form-grid">
+      <div class="form-item"><label>MaxCardsValue</label><input type="number" step="any" value="${ca.MaxCardsValue || 0}" onchange="data.MakeDealCommonArgs.MaxCardsValue=parseFloat(this.value)"></div>
+      <div class="form-item"><label>MinCardsValue</label><input type="number" step="any" value="${ca.MinCardsValue || 0}" onchange="data.MakeDealCommonArgs.MinCardsValue=parseFloat(this.value)"></div>
+    </div>
+  </div>`;
+
+  h += `<div class="section"><h3>GroupDataExp (多项式系数)</h3>`;
+  const gde = ca.GroupDataExp || {};
+  Object.keys(gde).sort((a,b) => parseInt(a)-parseInt(b)).forEach(groupId => {
+    h += `<details><summary>组 ${groupId} (${gde[groupId].length} 个系数项)</summary><div class="nested-obj">`;
+    h += `<table class="coeff-table"><tr><th>M (幂次)</th><th>C (系数)</th><th></th></tr>`;
+    gde[groupId].forEach((item, i) => {
+      h += `<tr>
+        <td><input type="number" step="any" value="${item.M}" onchange="data.MakeDealCommonArgs.GroupDataExp['${groupId}'][${i}].M=parseFloat(this.value)"></td>
+        <td><input type="number" step="any" value="${item.C}" onchange="data.MakeDealCommonArgs.GroupDataExp['${groupId}'][${i}].C=parseFloat(this.value)"></td>
+        <td><button class="btn-sm btn-del" onclick="data.MakeDealCommonArgs.GroupDataExp['${groupId}'].splice(${i},1);renderCommonArgs()">✕</button></td>
+      </tr>`;
+    });
+    h += `</table>
+      <button class="btn-sm btn-add" onclick="data.MakeDealCommonArgs.GroupDataExp['${groupId}'].push({M:0,C:0});renderCommonArgs()">+ 添加系数</button>
+      <button class="btn-sm btn-del" onclick="delete data.MakeDealCommonArgs.GroupDataExp['${groupId}'];renderCommonArgs()">删除组</button>
+    </div></details>`;
+  });
+  h += `<button class="btn-sm btn-add" style="margin-top:8px" onclick="addGroupDataExp()">+ 添加组</button></div>`;
+
+  panel.innerHTML = h;
+}
+
+function addGroupDataExp() {
+  const gde = data.MakeDealCommonArgs.GroupDataExp || {};
+  const keys = Object.keys(gde).map(Number);
+  const maxKey = keys.length > 0 ? Math.max(...keys) : -1;
+  const newKey = String(maxKey + 1);
+  gde[newKey] = [{ M: 0, C: 0 }];
+  renderCommonArgs();
+}
+
+// ==================== TAB 4: Strategy ====================
+function renderStrategy() {
+  const panel = document.getElementById('panel-strategy');
+  if (!panel) return;
+  const strategies = data.MakeDealStrategy || {};
+
+  let h = `<div class="section"><div class="flex-between"><h3>策略定义</h3>
+    <button class="btn-sm btn-add" onclick="addStrategy()">+ 新建策略</button></div>`;
+
+  Object.keys(strategies).forEach(name => {
+    const s = strategies[name];
+    h += `<div class="strategy-card">
+      <h4>策略: ${name} <div>
+        <button class="btn-sm btn-copy" onclick="copyStrategy('${name}')">复制</button>
+        <button class="btn-sm btn-del" onclick="deleteStrategy('${name}')">删除</button>
+      </div></h4>
+      <div class="form-grid">
+        <div class="form-item"><label>MakeDealType</label><input type="number" step="any" value="${s.MakeDealType}" onchange="data.MakeDealStrategy['${name}'].MakeDealType=parseFloat(this.value)"></div>
+        <div class="form-item"><label>BeginMakeNum</label><input type="number" step="any" value="${s.BeginMakeNum}" onchange="data.MakeDealStrategy['${name}'].BeginMakeNum=parseFloat(this.value)"></div>
+        <div class="form-item"><label>BeginSelectBanker</label><input type="number" step="any" value="${s.BeginSelectBanker}" onchange="data.MakeDealStrategy['${name}'].BeginSelectBanker=parseFloat(this.value)"></div>
+        <div class="form-item"><label>FirstChairHandCount</label><input type="number" step="any" value="${s.FirstChairHandCount}" onchange="data.MakeDealStrategy['${name}'].FirstChairHandCount=parseFloat(this.value)"></div>
+        <div class="form-item"><label>FirstChairBombCount</label><input type="number" step="any" value="${s.FirstChairBombCount}" onchange="data.MakeDealStrategy['${name}'].FirstChairBombCount=parseFloat(this.value)"></div>
+        <div class="form-item"><label>FirstChairBigCardsCount</label><input type="number" step="any" value="${s.FirstChairBigCardsCount}" onchange="data.MakeDealStrategy['${name}'].FirstChairBigCardsCount=parseFloat(this.value)"></div>
+        <div class="form-item"><label>OtherChairHandCount</label><input type="number" step="any" value="${s.OtherChairHandCount}" onchange="data.MakeDealStrategy['${name}'].OtherChairHandCount=parseFloat(this.value)"></div>
+        <div class="form-item"><label>OtherChairBombCount</label><input type="number" step="any" value="${s.OtherChairBombCount}" onchange="data.MakeDealStrategy['${name}'].OtherChairBombCount=parseFloat(this.value)"></div>
+        <div class="form-item"><label>OtherChairBigCardsCount</label><input type="number" step="any" value="${s.OtherChairBigCardsCount}" onchange="data.MakeDealStrategy['${name}'].OtherChairBigCardsCount=parseFloat(this.value)"></div>
+        <div class="form-item"><label>BigCardsTo</label><input type="number" step="any" value="${s.BigCardsTo}" onchange="data.MakeDealStrategy['${name}'].BigCardsTo=parseFloat(this.value)"></div>
+        <div class="form-item"><label>TargetValue</label><input type="number" step="any" value="${s.TargetValue}" onchange="data.MakeDealStrategy['${name}'].TargetValue=parseFloat(this.value)"></div>
+        <div class="form-item"><label>TargetRound</label><input type="number" step="any" value="${s.TargetRound}" onchange="data.MakeDealStrategy['${name}'].TargetRound=parseFloat(this.value)"></div>
+      </div>
+      <div style="margin-top:10px">
+        <label style="font-size:12px;color:#aaa">CouPaiStrategy (出牌策略数组)</label>
+        <div class="array-editor">`;
+    (s.CouPaiStrategy || []).forEach((arr, ai) => {
+      h += `<div class="array-row">`;
+      arr.forEach((val, vi) => {
+        h += `<input type="number" step="any" value="${val}" onchange="data.MakeDealStrategy['${name}'].CouPaiStrategy[${ai}][${vi}]=parseFloat(this.value)">`;
+      });
+      h += `<button class="btn-sm btn-del" onclick="data.MakeDealStrategy['${name}'].CouPaiStrategy.splice(${ai},1);renderStrategy()">✕</button></div>`;
+    });
+    h += `<button class="btn-sm btn-add" onclick="data.MakeDealStrategy['${name}'].CouPaiStrategy.push([4,13,6,5,3,2]);renderStrategy()">+ 添加出牌策略</button>`;
+    h += `</div></div></div>`;
+  });
+
+  h += `</div>`;
+  panel.innerHTML = h;
+}
+
+function addStrategy() {
+  const name = prompt('请输入新策略名称:');
+  if (!name) return;
+  if (data.MakeDealStrategy[name]) { alert('策略名称已存在！'); return; }
+  data.MakeDealStrategy[name] = {
+    MakeDealType: 1, BeginMakeNum: 10, BeginSelectBanker: 15,
+    FirstChairHandCount: 5, FirstChairBombCount: 2, FirstChairBigCardsCount: 4,
+    OtherChairHandCount: 6, OtherChairBombCount: 2, OtherChairBigCardsCount: 3,
+    BigCardsTo: 2, TargetValue: 0.6, TargetRound: 4, CouPaiStrategy: [[4,13,6,5,3,2]]
+  };
+  renderStrategy();
+  renderMakeDeal(); // refresh strategy dropdown
+}
+
+function copyStrategy(name) {
+  const newName = prompt('请输入副本名称:', name + '_copy');
+  if (!newName) return;
+  if (data.MakeDealStrategy[newName]) { alert('策略名称已存在！'); return; }
+  data.MakeDealStrategy[newName] = deepClone(data.MakeDealStrategy[name]);
+  renderStrategy();
+  renderMakeDeal();
+}
+
+function deleteStrategy(name) {
+  if (!confirm(`确定删除策略 "${name}"？`)) return;
+  delete data.MakeDealStrategy[name];
+  // Also remove references in MakeDeal
+  if (data.MakeDeal) {
+    Object.keys(data.MakeDeal).forEach(k => {
+      if (data.MakeDeal[k] === name) delete data.MakeDeal[k];
+    });
+  }
+  renderStrategy();
+  renderMakeDeal();
+}
+
+// ==================== TAB 5: StartDeal ====================
+function renderStartDeal() {
+  const panel = document.getElementById('panel-startdeal');
+  if (!panel) return;
+  const sd = data.StartDeal || {};
+  panel.innerHTML = `<div class="section">
+    <h3>起始发牌配置</h3>
+    <div class="form-grid">
+      <div class="form-item"><label>ReadCardsFromFile</label><input type="number" value="${sd.ReadCardsFromFile || 0}" onchange="data.StartDeal.ReadCardsFromFile=parseInt(this.value)"></div>
+    </div>
+    <div class="form-grid" style="margin-top:8px">
+      <div class="form-item"><label>Chair0</label><input value="${sd.Chair0 || ''}" onchange="data.StartDeal.Chair0=this.value"></div>
+      <div class="form-item"><label>Chair1</label><input value="${sd.Chair1 || ''}" onchange="data.StartDeal.Chair1=this.value"></div>
+      <div class="form-item"><label>Chair2</label><input value="${sd.Chair2 || ''}" onchange="data.StartDeal.Chair2=this.value"></div>
+      <div class="form-item"><label>Bottom (底牌)</label><input value="${sd.Bottom || ''}" onchange="data.StartDeal.Bottom=this.value"></div>
+      <div class="form-item"><label>Total</label><input value="${sd.Total || ''}" onchange="data.StartDeal.Total=this.value"></div>
+    </div>
+  </div>`;
+}
+
+// ==================== TAB 6: PlayerMakeDealRule ====================
+function renderPlayerRule() {
+  const panel = document.getElementById('panel-playerrule');
+  if (!panel) return;
+  const pr = data.PlayerMakeDealRule || {};
+
+  let h = `<div class="section">
+    <div class="form-grid">
+      <div class="form-item"><label>IsEnable</label><input type="number" value="${pr.IsEnable || 0}" onchange="data.PlayerMakeDealRule.IsEnable=parseInt(this.value)"></div>
+    </div>
+  </div>`;
+
+  // RoomRule
+  h += `<div class="section"><h3>RoomRule (房间规则)</h3>`;
+  const rr = pr.RoomRule || {};
+  Object.keys(rr).forEach(roomId => {
+    const rule = rr[roomId];
+    h += `<div class="nested-obj"><strong>房间 ${roomId}</strong>
+      <div class="form-grid" style="margin-top:6px">`;
+    Object.keys(rule).forEach(fk => {
+      h += `<div class="form-item"><label>${fk}</label><input type="number" step="any" value="${rule[fk]}" onchange="data.PlayerMakeDealRule.RoomRule['${roomId}']['${fk}']=parseFloat(this.value)"></div>`;
+    });
+    h += `</div>
+      <button class="btn-sm btn-add" onclick="addRoomRuleField('${roomId}')">+ 添加字段</button>
+      <button class="btn-sm btn-del" onclick="delete data.PlayerMakeDealRule.RoomRule['${roomId}'];renderPlayerRule()">删除房间规则</button>
+    </div>`;
+  });
+  h += `<button class="btn-sm btn-add" onclick="addRoomRule()">+ 添加房间规则</button></div>`;
+
+  // NewUserSpecDeposit
+  h += `<div class="section"><h3>NewUserSpecDeposit (新用户特定存款)</h3>`;
+  const nsd = pr.NewUserSpecDeposit || {};
+  Object.keys(nsd).forEach(k => {
+    h += renderNestedObjEditor('NewUserSpecDeposit', k, nsd[k], ['min', 'max', 'callFlag', 'robFlag', 'doubleFlag', 'throwTileFlag']);
+  });
+  h += `<button class="btn-sm btn-add" onclick="addNestedObj('NewUserSpecDeposit',{min:0,max:2500,callFlag:2,robFlag:2,doubleFlag:2,throwTileFlag:2})">+ 添加</button></div>`;
+
+  // NewUserDealCardGroups2
+  h += `<div class="section"><h3>NewUserDealCardGroups2 (新用户牌组2)</h3>`;
+  const ndcg2 = pr.NewUserDealCardGroups2 || {};
+  Object.keys(ndcg2).forEach(k => {
+    h += renderCardGroupEditor('NewUserDealCardGroups2', k, ndcg2[k]);
+  });
+  h += `<button class="btn-sm btn-add" onclick="addCardGroup('NewUserDealCardGroups2')">+ 添加牌组</button></div>`;
+
+  // NewUserSpecCards
+  h += `<div class="section"><h3>NewUserSpecCards (新用户特定牌)</h3>`;
+  const nsc = pr.NewUserSpecCards || {};
+  Object.keys(nsc).forEach(k => {
+    const arr = nsc[k];
+    h += `<div class="nested-obj"><strong>${k}</strong> <span class="help-text">[${arr.join(', ')}]</span>
+      <div class="array-editor"><div class="array-row">`;
+    arr.forEach((v, i) => {
+      h += `<input type="number" value="${v}" onchange="data.PlayerMakeDealRule.NewUserSpecCards['${k}'][${i}]=parseFloat(this.value)">`;
+    });
+    h += `<button class="btn-sm btn-del" onclick="delete data.PlayerMakeDealRule.NewUserSpecCards['${k}'];renderPlayerRule()">删除</button>`;
+    h += `</div><button class="btn-sm btn-add" onclick="data.PlayerMakeDealRule.NewUserSpecCards['${k}'].push(0);renderPlayerRule()">+ 添加值</button></div></div>`;
+  });
+  h += `<button class="btn-sm btn-add" onclick="addSpecCard()">+ 添加特定牌</button></div>`;
+
+  // NewUserDealCardGroups
+  h += `<div class="section"><h3>NewUserDealCardGroups (新用户牌组列表)</h3>`;
+  const ndcg = pr.NewUserDealCardGroups || [];
+  ndcg.forEach((group, gi) => {
+    h += `<details><summary>牌组 ${gi + 1}</summary><div class="nested-obj">`;
+    ['Chair0', 'Chair1', 'Chair2', 'Bottom', 'Total'].forEach(field => {
+      h += `<div class="form-item" style="margin-bottom:4px"><label>${field}</label><input value="${group[field] || ''}" onchange="data.PlayerMakeDealRule.NewUserDealCardGroups[${gi}]['${field}']=this.value"></div>`;
+    });
+    h += `<button class="btn-sm btn-del" onclick="data.PlayerMakeDealRule.NewUserDealCardGroups.splice(${gi},1);renderPlayerRule()">删除此牌组</button></div></details>`;
+  });
+  h += `<button class="btn-sm btn-add" onclick="addCardGroupToList()">+ 添加牌组</button></div>`;
+
+  panel.innerHTML = h;
+}
+
+function renderNestedObjEditor(parent, key, obj, fields) {
+  let h = `<div class="nested-obj"><strong>${key}</strong><div class="form-grid" style="margin-top:6px">`;
+  Object.keys(obj).forEach(fk => {
+    h += `<div class="form-item"><label>${fk}</label><input type="number" step="any" value="${obj[fk]}" onchange="data.PlayerMakeDealRule['${parent}']['${key}']['${fk}']=parseFloat(this.value)"></div>`;
+  });
+  h += `</div><button class="btn-sm btn-del" onclick="delete data.PlayerMakeDealRule['${parent}']['${key}'];renderPlayerRule()">删除</button></div>`;
+  return h;
+}
+
+function renderCardGroupEditor(parent, key, obj) {
+  let h = `<div class="nested-obj"><strong>${key}</strong>`;
+  ['Chair0', 'Chair1', 'Chair2', 'Bottom', 'Total'].forEach(field => {
+    h += `<div class="form-item" style="margin:4px 0"><label>${field}</label><input value="${obj[field] || ''}" onchange="data.PlayerMakeDealRule['${parent}']['${key}']['${field}']=this.value"></div>`;
+  });
+  h += `<button class="btn-sm btn-del" onclick="delete data.PlayerMakeDealRule['${parent}']['${key}'];renderPlayerRule()">删除</button></div>`;
+  return h;
+}
+
+function addRoomRule() {
+  const roomId = prompt('请输入房间ID:');
+  if (!roomId) return;
+  if (!data.PlayerMakeDealRule.RoomRule) data.PlayerMakeDealRule.RoomRule = {};
+  data.PlayerMakeDealRule.RoomRule[roomId] = { NewUserBout: 5 };
+  renderPlayerRule();
+}
+
+function addRoomRuleField(roomId) {
+  const field = prompt('请输入字段名:');
+  if (!field) return;
+  const val = prompt('请输入值:');
+  data.PlayerMakeDealRule.RoomRule[roomId][field] = isNaN(parseFloat(val)) ? val : parseFloat(val);
+  renderPlayerRule();
+}
+
+function addNestedObj(parent, template) {
+  const key = prompt('请输入键名:');
+  if (!key) return;
+  if (!data.PlayerMakeDealRule[parent]) data.PlayerMakeDealRule[parent] = {};
+  data.PlayerMakeDealRule[parent][key] = deepClone(template);
+  renderPlayerRule();
+}
+
+function addCardGroup(parent) {
+  const key = prompt('请输入键名:');
+  if (!key) return;
+  if (!data.PlayerMakeDealRule[parent]) data.PlayerMakeDealRule[parent] = {};
+  data.PlayerMakeDealRule[parent][key] = { Chair0: '', Chair1: '', Chair2: '', Bottom: '', Total: '' };
+  renderPlayerRule();
+}
+
+function addSpecCard() {
+  const key = prompt('请输入键名 (如 "1_0_1"):');
+  if (!key) return;
+  if (!data.PlayerMakeDealRule.NewUserSpecCards) data.PlayerMakeDealRule.NewUserSpecCards = {};
+  data.PlayerMakeDealRule.NewUserSpecCards[key] = [0];
+  renderPlayerRule();
+}
+
+function addCardGroupToList() {
+  if (!data.PlayerMakeDealRule.NewUserDealCardGroups) data.PlayerMakeDealRule.NewUserDealCardGroups = [];
+  data.PlayerMakeDealRule.NewUserDealCardGroups.push({ Chair0: '', Chair1: '', Chair2: '', Bottom: '', Total: '' });
+  renderPlayerRule();
+}
+
+// ==================== TAB 7: NoShuff ====================
+function renderNoShuff() {
+  const panel = document.getElementById('panel-noshuff');
+  if (!panel) return;
+
+  let h = '';
+
+  // NoShuffStrategy
+  h += `<div class="section"><h3>NoShuffStrategy (不洗牌策略参数)</h3><div class="form-grid">`;
+  const ns = data.NoShuffStrategy || {};
+  Object.keys(ns).forEach(k => {
+    h += `<div class="form-item"><label>${k}</label><input type="number" step="any" value="${ns[k]}" onchange="data.NoShuffStrategy['${k}']=parseFloat(this.value)"></div>`;
+  });
+  h += `</div></div>`;
+
+  // NoShuffCardValue
+  h += `<div class="section"><h3>NoShuffCardValue (牌面值)</h3>`;
+  h += `<table><tr><th>牌</th><th>值</th></tr>`;
+  const ncv = data.NoShuffCardValue || {};
+  Object.keys(ncv).forEach(k => {
+    h += `<tr><td>${k}</td><td><input type="number" step="any" value="${ncv[k]}" onchange="data.NoShuffCardValue['${k}']=parseFloat(this.value)"></td></tr>`;
+  });
+  h += `</table></div>`;
+
+  // NoShuffCardType
+  h += `<div class="section"><h3>NoShuffCardType (牌型值)</h3>`;
+  h += `<table><tr><th>牌型</th><th>值</th></tr>`;
+  const nct = data.NoShuffCardType || {};
+  Object.keys(nct).forEach(k => {
+    h += `<tr><td>${k}</td><td><input type="number" step="any" value="${nct[k]}" onchange="data.NoShuffCardType['${k}']=parseFloat(this.value)"></td></tr>`;
+  });
+  h += `</table></div>`;
+
+  // NoShuffCountValue
+  h += `<div class="section"><h3>NoShuffCountValue (数量值)</h3>`;
+  h += `<table><tr><th>数量</th><th>值</th></tr>`;
+  const ncv2 = data.NoShuffCountValue || {};
+  Object.keys(ncv2).forEach(k => {
+    h += `<tr><td>${k}</td><td><input type="number" step="any" value="${ncv2[k]}" onchange="data.NoShuffCountValue['${k}']=parseFloat(this.value)"></td></tr>`;
+  });
+  h += `</table></div>`;
+
+  // NoShuffProbability
+  h += `<div class="section"><h3>NoShuffProbability (不洗牌概率 %)</h3>`;
+  const nsp = data.NoShuffProbability || {};
+  h += kvEditor('kv-noshuffprob', nsp, '房间ID', '概率 (%)', 'number');
+  h += `</div>`;
+
+  // NoShuff2KProbability
+  h += `<div class="section"><h3>NoShuff2KProbability (不洗牌2K概率 %)</h3>`;
+  const ns2kp = data.NoShuff2KProbability || {};
+  h += kvEditor('kv-noshuff2kprob', ns2kp, '房间ID', '概率 (%)', 'number');
+  h += `</div>`;
+
+  panel.innerHTML = h;
+  window._kvState['kv-noshuffprob'] = { obj: nsp, valType: 'number' };
+  window._kvState['kv-noshuff2kprob'] = { obj: ns2kp, valType: 'number' };
+}
+
+// ==================== TAB 8: HandCardScore ====================
+function renderHandCard() {
+  const panel = document.getElementById('panel-handcard');
+  if (!panel) return;
+  const hcs = data.HandCardScore || {};
+
+  let h = `<div class="section"><h3>HandCardScore (手牌评分)</h3>`;
+
+  // v1 config
+  const v1 = hcs.v1 || {};
+  h += `<div class="nested-obj"><strong>v1 配置</strong><div class="form-grid" style="margin-top:6px">`;
+  Object.keys(v1).forEach(k => {
+    h += `<div class="form-item"><label>${k}</label><input type="number" step="any" value="${v1[k]}" onchange="data.HandCardScore.v1['${k}']=parseFloat(this.value)"></div>`;
+  });
+  h += `</div>
+    <button class="btn-sm btn-add" onclick="addV1Field()">+ 添加字段</button>
+  </div>`;
+
+  // roomids mapping
+  h += `<h4 style="margin-top:10px">房间ID → 配置版本</h4>`;
+  const roomids = hcs.roomids || {};
+  Object.keys(roomids).forEach(k => {
+    h += `<div class="kv-row">
+      <input class="key" value="${k}" onchange="renameRoomId(this,'${k}')">
+      <input class="val" value="${roomids[k]}" onchange="data.HandCardScore.roomids['${k}']=this.value">
+      <button class="btn-sm btn-del" onclick="delete data.HandCardScore.roomids['${k}'];renderHandCard()">✕</button>
+    </div>`;
+  });
+  h += `<button class="btn-sm btn-add" onclick="addRoomIdMapping()">+ 添加房间映射</button>`;
+  h += `</div>`;
+
+  panel.innerHTML = h;
+}
+
+function addV1Field() {
+  const field = prompt('字段名:');
+  if (!field) return;
+  const val = prompt('值:');
+  if (!data.HandCardScore.v1) data.HandCardScore.v1 = {};
+  data.HandCardScore.v1[field] = isNaN(parseFloat(val)) ? val : parseFloat(val);
+  renderHandCard();
+}
+
+function renameRoomId(input, oldKey) {
+  const newKey = input.value;
+  if (newKey === oldKey) return;
+  const val = data.HandCardScore.roomids[oldKey];
+  delete data.HandCardScore.roomids[oldKey];
+  data.HandCardScore.roomids[newKey] = val;
+}
+
+function addRoomIdMapping() {
+  const roomId = prompt('房间ID:');
+  if (!roomId) return;
+  const ver = prompt('版本 (如 v1):', 'v1');
+  if (!ver) return;
+  if (!data.HandCardScore.roomids) data.HandCardScore.roomids = {};
+  data.HandCardScore.roomids[roomId] = ver;
+  renderHandCard();
+}
+
+// ==================== TAB 9: JSON Preview ====================
+function renderJsonPreview() {
+  const panel = document.getElementById('panel-json');
+  if (!panel) return;
+  panel.innerHTML = `<div class="section">
+    <h3>JSON 预览 (只读)</h3>
+    <textarea class="json-preview" readonly>${JSON.stringify(data, null, '\t')}</textarea>
+  </div>`;
+}
+
+// ==================== KV EDITOR LOGIC ====================
+function updateKV(containerId, index, field, value) {
+  const state = window._kvState[containerId];
+  if (!state) return;
+  const keys = Object.keys(state.obj);
+  const oldKey = keys[index];
+  if (field === 'key') {
+    const val = state.obj[oldKey];
+    delete state.obj[oldKey];
+    state.obj[value] = val;
+    // Update data reference
+    syncKVToData(containerId);
+    refreshKVDisplay(containerId);
+  } else {
+    const key = oldKey;
+    if (state.valType === 'number') state.obj[key] = parseFloat(value) || 0;
+    else state.obj[key] = value;
+    syncKVToData(containerId);
+  }
+}
+
+function deleteKV(containerId, index, key) {
+  const state = window._kvState[containerId];
+  if (!state) return;
+  delete state.obj[key];
+  syncKVToData(containerId);
+  refreshKVDisplay(containerId);
+}
+
+function addKV(containerId, valType) {
+  const state = window._kvState[containerId];
+  if (!state) return;
+  let newKey = 'new_' + Date.now();
+  state.obj[newKey] = valType === 'number' ? 0 : (valType === 'select' ? 'old2' : '');
+  syncKVToData(containerId);
+  refreshKVDisplay(containerId);
+}
+
+function syncKVToData(containerId) {
+  // The state.obj is already a reference, so changes are already in data
+  // But we need to refresh the related tab displays
+}
+
+function refreshKVDisplay(containerId) {
+  const state = window._kvState[containerId];
+  if (!state) return;
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  let h = '';
+  const keys = Object.keys(state.obj);
+  keys.forEach((k, i) => {
+    h += `<div class="kv-row">
+      <input class="key" value="${k}" placeholder="Key" onchange="updateKV('${containerId}',${i},'key',this.value)" />
+      ${state.valType === 'select' ? `<select class="val" onchange="updateKV('${containerId}',${i},'val',this.value)">${getStrategyOptions(state.obj[k])}</select>` :
+        `<input class="val" value="${state.obj[k]}" placeholder="Value" type="${state.valType === 'number' ? 'number' : 'text'}" step="any" onchange="updateKV('${containerId}',${i},'val',this.value)" />`}
+      <button class="btn-sm btn-del" onclick="deleteKV('${containerId}',${i},'${k}')">✕</button>
+    </div>`;
+  });
+  h += `<button class="btn-sm btn-add" onclick="addKV('${containerId}','${state.valType}')">+ 添加行</button>`;
+  container.innerHTML = h;
+}
+
+// ==================== IMPORT / EXPORT ====================
+function showExport() {
+  document.getElementById('exportArea').value = JSON.stringify(data, null, '\t');
+  document.getElementById('exportModal').classList.add('active');
+}
+
+function copyExport() {
+  const ta = document.getElementById('exportArea');
+  ta.select();
+  document.execCommand('copy');
+  alert('已复制到剪贴板！');
+}
+
+function downloadJSON() {
+  const blob = new Blob([JSON.stringify(data, null, '\t')], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'makedeal.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSON() {
+  try {
+    const json = JSON.parse(document.getElementById('importArea').value);
+    loadData(json);
+    document.getElementById('loadModal').classList.remove('active');
+    alert('导入成功！');
+  } catch (e) {
+    alert('JSON 解析错误: ' + e.message);
+  }
+}
+
+function handleFileLoad(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    document.getElementById('importArea').value = e.target.result;
+  };
+  reader.readAsText(file);
+}
+
+// ==================== EMBEDDED JSON DATA ====================
+const embeddedJSON = {"MakeDeal":{"11167":"old2","4483":"old2","4484":"old2","420":"old2","742":"old2","12074":"old2","6314":"old2","11168":"old2","10336":"old2","16445":"old2","13176":"old2","13177":"old2","13178":"old2","11534":"old2","14238":"old2","15458":"old2","22039":"b1","421":"b1","22040":"level4","22041":"level4","22042":"level4"},"NoShuffMakeDeal":{"22039":1,"421":1,"22040":1,"22041":1,"22042":1,"159":1},"MakeDealCommonArgs":{"MaxCardsValue":121,"MinCardsValue":16,"GroupDataExp":{"0":[{"M":0,"C":0}],"1":[{"M":3,"C":0.0064},{"M":2,"C":0.349},{"M":1,"C":-2.688},{"M":0,"C":16.464}],"2":[{"M":3,"C":0.098},{"M":2,"C":-1.957},{"M":1,"C":14.278},{"M":0,"C":-15.376}],"3":[{"M":3,"C":0.03223},{"M":2,"C":-0.4356},{"M":1,"C":3.6031},{"M":0,"C":28.5434}],"4":[{"M":3,"C":-0.1035},{"M":2,"C":4.1364},{"M":1,"C":-43.7687},{"M":0,"C":172.5242}],"5":[{"M":3,"C":0.0638},{"M":2,"C":-1.3522},{"M":1,"C":11.3737},{"M":0,"C":20.1496}],"6":[{"M":3,"C":0.0056},{"M":2,"C":-0.0139},{"M":1,"C":0.9216},{"M":0,"C":51.9721}],"7":[{"M":3,"C":0.03223},{"M":2,"C":-0.4356},{"M":1,"C":3.6031},{"M":0,"C":28.5434}],"8":[{"M":3,"C":0.03223},{"M":2,"C":-0.4356},{"M":1,"C":3.6031},{"M":0,"C":28.5434}],"9":[{"M":3,"C":0.0056},{"M":2,"C":-0.0139},{"M":1,"C":0.9216},{"M":0,"C":51.9721}],"10":[{"M":3,"C":0.0056},{"M":2,"C":-0.0139},{"M":1,"C":0.9216},{"M":0,"C":51.9721}],"11":[{"M":1,"C":0.5},{"M":0,"C":112}],"12":[{"M":1,"C":0.5},{"M":0,"C":112}],"13":[{"M":1,"C":0.5},{"M":0,"C":112}],"14":[{"M":1,"C":0.5},{"M":0,"C":112}]}},"MakeDealStrategy":{"old":{"MakeDealType":0,"BeginMakeNum":12,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.5,"TargetRound":5,"CouPaiStrategy":[[4,13,6,5,3,2]]},"old2":{"MakeDealType":0,"BeginMakeNum":12,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.5,"TargetRound":5,"CouPaiStrategy":[[3,4,13,6,5,2],[4,13,6,5,3,2]]},"robot":{"MakeDealType":1,"BeginMakeNum":14,"BeginSelectBanker":17,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.55,"TargetRound":6,"CouPaiStrategy":[[6,13,3,4,5,2],[3,13,4,6,5,2],[4,13,3,6,5,2]]},"robot10336":{"MakeDealType":0,"BeginMakeNum":12,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.5,"TargetRound":5,"CouPaiStrategy":[[3,4,13,6,5,2],[4,13,6,5,3,2]]},"robot16445":{"MakeDealType":0,"BeginMakeNum":12,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.5,"TargetRound":5,"CouPaiStrategy":[[3,4,13,6,5,2],[4,13,6,5,3,2]]},"robot22040":{"MakeDealType":1,"BeginMakeNum":6,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.8,"TargetRound":4,"CouPaiStrategy":[[13,4,3,6,5,2],[4,6,13,3,5,2],[13,3,4,6,5,2]]},"robot22041":{"MakeDealType":1,"BeginMakeNum":6,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.8,"TargetRound":4,"CouPaiStrategy":[[13,4,3,6,5,2],[4,6,13,3,5,2],[13,3,4,6,5,2]]},"robot22042":{"MakeDealType":1,"BeginMakeNum":6,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.8,"TargetRound":4,"CouPaiStrategy":[[13,4,3,6,5,2],[4,6,13,3,5,2],[13,3,4,6,5,2]]},"newuser":{"MakeDealType":1,"BeginMakeNum":5,"BeginSelectBanker":17,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.9,"TargetRound":3,"CouPaiStrategy":[[13,6,3,4,5,2],[13,3,4,6,5,2]]},"default":{"MakeDealType":1,"BeginMakeNum":10,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.6,"TargetRound":4,"CouPaiStrategy":[[4,13,6,5,3,2]]},"level1":{"MakeDealType":1,"BeginMakeNum":9,"BeginSelectBanker":14,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.7,"TargetRound":5,"CouPaiStrategy":[[3,4,13,6,5,2],[4,3,13,6,5,2],[13,3,4,6,5,2]]},"level2":{"MakeDealType":1,"BeginMakeNum":9,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.7,"TargetRound":4,"CouPaiStrategy":[[3,4,13,6,5,2],[4,3,13,6,5,2],[13,3,4,6,5,2]]},"level3":{"MakeDealType":1,"BeginMakeNum":8,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.8,"TargetRound":4,"CouPaiStrategy":[[3,4,13,6,5,2],[4,3,13,6,5,2],[13,3,4,6,5,2]]},"level4":{"MakeDealType":1,"BeginMakeNum":6,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.8,"TargetRound":4,"CouPaiStrategy":[[13,4,3,6,5,2],[4,6,13,3,5,2],[13,3,4,6,5,2]]},"level5":{"MakeDealType":1,"BeginMakeNum":8,"BeginSelectBanker":14,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.65,"TargetRound":4,"CouPaiStrategy":[[4,13,2,6,5,3],[4,2,6,13,5,3]]},"level6":{"MakeDealType":1,"BeginMakeNum":9,"BeginSelectBanker":15,"FirstChairHandCount":5,"FirstChairBombCount":2,"FirstChairBigCardsCount":4,"OtherChairHandCount":6,"OtherChairBombCount":2,"OtherChairBigCardsCount":3,"BigCardsTo":2,"TargetValue":0.75,"TargetRound":5,"CouPaiStrategy":[[13,6,3,4,5,2],[13,3,4,6,5,2],[13,4,3,6,5,2]]}},"StartDeal":{"ReadCardsFromFile":0,"Chair0":"1|14|27|40|2|15|28|41|3|16|29|42|4|17|30|43|5","Chair1":"18|31|44|6|19|32|45|7|20|33|46|8|21|34|47|9|22","Chair2":"35|48|10|23|36|49|11|24|37|50|12|25|38|51|0|13|26","Bottom":"39|52|53","Total":"1|14|27|40|2|15|28|41|3|16|29|42|4|17|30|43|5|18|31|44|6|19|32|45|7|20|33|46|8|21|34|47|9|22|35|48|10|23|36|49|11|24|37|50|12|25|38|51|0|13|26|39|52|53"},"PlayerMakeDealRule":{"IsEnable":1,"RoomRule":{"4483":{"NewUserBout":5},"11167":{"NewUserBout":5},"12074":{"NewUserBout":3,"ManualMakeDealBout":1},"4484":{"NewUserBout":3,"ManualMakeDealBout":1},"420":{"NewUserBout":3,"ManualMakeDealBout":1},"742":{"NewUserBout":3,"ManualMakeDealBout":1},"22039":{"NewUserBout":2,"ManualMakeDealBout":1},"421":{"NewUserBout":2,"ManualMakeDealBout":1}},"NewUserSpecDeposit":{"1":{"min":0,"max":2500,"callFlag":2,"robFlag":2,"doubleFlag":2,"throwTileFlag":2},"2":{"min":2500,"max":20001,"callFlag":2,"robFlag":2,"doubleFlag":2,"throwTileFlag":2}},"NewUserDealCardGroups2":{"1":{"Chair0":"53|13|25|12|48|22|9|45|32|19|6|18|44|5|30|43|14","Chair1":"2|49|23|10|31|17|4|11|8|0|3|16|29|42|38|51|26","Chair2":"50|24|7|20|46|33|39|52|1|27|40|28|41|21|34|47|36","Bottom":"15|35|37","Total":"53|50|2|13|24|49|25|7|23|12|20|10|48|46|31|22|33|17|9|39|4|45|52|11|32|1|8|19|27|0|6|40|3|18|28|16|44|41|29|5|21|42|30|34|38|43|47|51|14|36|26|15|35|37"},"2":{"Chair0":"13|26|39|51|38|37|11|35|22|30|3|41|15|40|27|14|24","Chair1":"0|9|10|23|36|49|48|21|8|44|5|43|17|42|29|2|28","Chair2":"16|50|53|31|18|12|25|34|4|6|19|32|45|7|20|33|46","Bottom":"1|47|52","Total":"13|0|16|26|9|50|39|10|53|51|23|31|38|36|18|37|49|12|11|48|25|35|21|34|22|8|4|30|44|6|3|5|19|41|43|32|15|17|45|40|42|7|27|29|20|14|2|33|24|28|46|1|47|52"},"3":{"Chair0":"52|53|0|38|7|46|6|32|44|18|5|14|27|40|1|2|15","Chair1":"16|3|37|24|26|39|12|23|36|49|9|22|35|4|17|30|41","Chair2":"19|45|25|51|11|50|48|8|21|34|47|20|33|43|29|42|28","Bottom":"31|10|13","Total":"52|19|16|53|45|3|0|25|37|38|51|24|7|11|26|46|50|39|6|48|12|32|8|23|44|21|36|18|34|49|5|47|9|14|20|22|27|33|35|40|43|4|1|29|17|2|42|30|15|28|41|31|10|13"},"4":{"Chair0":"52|53|39|26|51|25|37|11|23|36|49|10|7|42|28|40|14","Chair1":"13|6|32|45|5|18|31|17|30|43|38|50|41|33|46|48|22","Chair2":"27|2|4|44|19|8|21|34|47|1|24|15|0|35|9|16|29","Bottom":"3|20|12","Total":"52|27|13|53|2|6|39|4|32|26|44|45|51|19|5|25|8|18|37|21|31|11|34|17|23|47|30|36|1|43|49|24|38|10|15|50|7|0|41|42|35|33|28|9|46|40|16|48|14|29|22|3|20|12"},"5":{"Chair0":"52|53|26|12|25|38|11|37|22|47|33|45|31|43|30|15|41","Chair1":"4|24|5|44|19|32|20|46|9|35|40|34|10|23|36|39|1","Chair2":"8|17|18|6|7|21|48|2|28|13|0|3|16|42|27|49|50","Bottom":"14|29|51","Total":"52|8|4|53|17|24|26|18|5|12|6|44|25|7|19|38|21|32|11|48|20|37|2|46|22|28|9|47|13|35|33|0|40|45|3|34|31|16|10|43|42|23|30|27|36|15|49|39|41|50|1|14|29|51"},"6":{"Chair0":"53|39|51|37|23|48|34|33|46|7|20|31|18|43|29|15|40","Chair1":"27|14|28|41|3|16|47|35|10|11|12|45|19|6|0|26|52","Chair2":"8|21|22|9|36|49|5|32|25|38|24|1|2|42|4|17|30","Bottom":"44|50|13","Total":"53|8|27|39|21|14|51|22|28|37|9|41|23|36|3|48|49|16|34|5|47|33|32|35|46|25|10|7|38|11|20|24|12|31|1|45|18|2|19|43|42|6|29|4|0|15|17|26|40|30|52|44|50|13"},"7":{"Chair0":"52|13|0|12|49|36|23|48|9|5|18|31|44|42|16|3|28","Chair1":"45|19|6|1|14|29|51|25|50|37|11|35|34|46|20|4|43","Chair2":"32|39|53|41|15|2|27|47|21|8|30|17|22|7|26|10|33","Bottom":"40|24|38","Total":"52|32|45|13|39|19|0|53|6|12|41|1|49|15|14|36|2|29|23|27|51|48|47|25|9|21|50|5|8|37|18|30|11|31|17|35|44|22|34|42|7|46|16|26|20|3|10|4|28|33|43|40|24|38"},"8":{"Chair0":"53|39|38|25|24|11|36|10|21|46|32|44|30|42|28|40|14","Chair1":"0|13|26|1|27|18|6|7|34|9|23|19|52|51|49|22|20","Chair2":"33|12|50|37|48|35|47|8|45|5|31|4|17|3|16|29|41","Bottom":"2|15|43","Total":"53|33|0|39|12|13|38|50|26|25|37|1|24|48|27|11|35|18|36|47|6|10|8|7|21|45|34|46|5|9|32|31|23|44|4|19|30|17|52|42|3|51|28|16|49|40|29|22|14|41|20|2|15|43"},"9":{"Chair0":"53|52|13|0|25|23|10|35|34|20|45|32|31|4|42|27|14","Chair1":"38|51|11|49|36|48|47|46|33|19|6|44|30|17|28|15|40","Chair2":"26|39|12|9|22|8|21|7|5|18|43|3|16|29|41|2|1","Bottom":"24|37|50","Total":"53|26|38|52|39|51|13|12|11|0|9|49|25|22|36|23|8|48|10|21|47|35|7|46|34|5|33|20|18|19|45|43|6|32|3|44|31|16|30|4|29|17|42|41|28|27|2|15|14|1|40|24|37|50"},"10":{"Chair0":"53|52|13|0|36|49|9|46|33|43|30|42|41|28|15|40|27","Chair1":"39|51|38|24|11|48|35|47|20|7|45|32|44|31|17|29|14","Chair2":"26|25|12|50|37|23|22|34|21|8|19|6|18|4|16|3|2","Bottom":"1|5|10","Total":"53|26|39|52|25|51|13|12|38|0|50|24|36|37|11|49|23|48|9|22|35|46|34|47|33|21|20|43|8|7|30|19|45|42|6|32|41|18|44|28|4|31|15|16|17|40|3|29|27|2|14|1|5|10"},"11":{"Chair0":"53|52|39|51|50|49|36|46|45|32|44|43|30|42|29|41|28","Chair1":"25|11|9|22|35|8|33|7|19|6|31|18|5|17|4|16|40","Chair2":"26|12|37|24|23|10|48|47|34|21|20|3|15|2|27|14|1","Bottom":"38|0|13","Total":"53|26|25|52|12|11|39|37|9|51|24|22|50|23|35|49|10|8|36|48|33|46|47|7|45|34|19|32|21|6|44|20|31|43|3|18|30|15|5|42|2|17|29|27|4|41|14|16|28|1|40|38|0|13"},"12":{"Chair0":"53|39|38|51|25|49|48|47|33|32|43|3|16|29|42|41|40","Chair1":"52|26|13|12|37|24|36|21|34|46|45|19|44|17|4|28|1","Chair2":"0|50|23|10|9|22|35|20|7|6|31|18|30|15|2|27|14","Bottom":"5|8|11","Total":"53|0|52|39|50|26|38|23|13|51|10|12|25|9|37|49|22|24|48|35|36|47|20|21|33|7|34|32|6|46|43|31|45|3|18|19|16|30|44|29|15|17|42|2|4|41|27|28|40|14|1|5|8|11"},"13":{"Chair0":"53|13|26|39|12|25|37|50|9|22|48|21|8|46|45|44|43","Chair1":"0|51|24|49|35|33|20|7|6|31|18|30|3|29|42|15|27","Chair2":"38|11|10|23|36|19|32|5|17|4|16|2|28|41|1|14|40","Bottom":"34|47|52","Total":"53|38|0|13|11|51|26|10|24|39|23|49|12|36|35|25|19|33|37|32|20|50|5|7|9|17|6|22|4|31|48|16|18|21|2|30|8|28|3|46|41|29|45|1|42|44|14|15|43|40|27|34|47|52"},"14":{"Chair0":"53|39|26|25|12|50|49|48|21|8|46|45|32|44|43|42|41","Chair1":"52|13|38|11|24|36|22|35|20|19|5|18|31|30|17|29|40","Chair2":"0|51|37|23|10|9|34|47|33|7|4|16|15|28|1|14|27","Bottom":"2|3|6","Total":"53|0|52|39|51|13|26|37|38|25|23|11|12|10|24|50|9|36|49|34|22|48|47|35|21|33|20|8|7|19|46|4|5|45|16|18|32|15|31|44|28|30|43|1|17|42|14|29|41|27|40|2|3|6"},"15":{"Chair0":"53|52|39|51|38|47|46|19|31|43|30|17|42|29|15|40|27","Chair1":"13|11|24|37|49|36|22|35|48|21|20|44|16|3|41|28|14","Chair2":"26|0|12|25|50|10|23|9|8|34|33|7|45|32|18|4|2","Bottom":"1|5|6","Total":"53|26|13|52|0|11|39|12|24|51|25|37|38|50|49|47|10|36|46|23|22|19|9|35|31|8|48|43|34|21|30|33|20|17|7|44|42|45|16|29|32|3|15|18|41|40|4|28|27|2|14|1|5|6"},"16":{"Chair0":"53|52|0|13|38|51|37|50|9|22|35|21|34|47|4|2|40","Chair1":"39|26|25|12|49|36|23|48|46|7|19|31|17|43|42|28|27","Chair2":"24|10|8|33|20|45|32|6|44|18|5|30|16|29|41|15|14","Bottom":"1|3|11","Total":"53|24|39|52|10|26|0|8|25|13|33|12|38|20|49|51|45|36|37|32|23|50|6|48|9|44|46|22|18|7|35|5|19|21|30|31|34|16|17|47|29|43|4|41|42|2|15|28|40|14|27|1|3|11"},"17":{"Chair0":"53|52|0|25|38|51|11|10|23|36|9|47|34|19|32|45|43","Chair1":"26|39|12|50|24|49|35|21|8|33|7|5|17|30|42|15|1","Chair2":"13|37|46|20|6|44|31|18|3|16|29|2|28|41|14|27|40","Bottom":"4|22|48","Total":"53|13|26|52|37|39|0|46|12|25|20|50|38|6|24|51|44|49|11|31|35|10|18|21|23|3|8|36|16|33|9|29|7|47|2|5|34|28|17|19|41|30|32|14|42|45|27|15|43|40|1|4|22|48"},"18":{"Chair0":"12|50|10|22|33|7|6|5|30|17|4|42|29|3|41|14|1","Chair1":"53|39|26|38|25|24|37|49|48|35|47|34|32|31|18|16|27","Chair2":"52|0|51|11|36|23|21|46|20|45|19|44|43|28|15|2|40","Bottom":"8|9|13","Total":"12|52|53|50|0|39|10|51|26|22|11|38|33|36|25|7|23|24|6|21|37|5|46|49|30|20|48|17|45|35|4|19|47|42|44|34|29|43|32|3|28|31|41|15|18|14|2|16|1|40|27|8|9|13"},"19":{"Chair0":"53|52|39|51|49|36|35|47|34|20|45|44|31|43|29|16|40","Chair1":"13|38|37|10|23|48|22|8|46|33|32|19|5|30|41|28|1","Chair2":"26|0|25|50|24|9|21|7|6|18|4|17|42|3|15|14|27","Bottom":"2|11|12","Total":"53|26|13|52|0|38|39|25|37|51|50|10|49|24|23|36|9|48|35|21|22|47|7|8|34|6|46|20|18|33|45|4|32|44|17|19|31|42|5|43|3|30|29|15|41|16|14|28|40|27|1|2|11|12"},"20":{"Chair0":"53|39|26|51|24|37|50|36|23|22|47|7|20|19|32|16|29","Chair1":"52|0|12|11|9|21|8|45|44|31|43|17|42|2|15|28|41","Chair2":"13|38|25|49|10|48|34|46|6|18|5|4|30|3|14|27|40","Bottom":"1|33|35","Total":"53|13|52|39|38|0|26|25|12|51|49|11|24|10|9|37|48|21|50|34|8|36|46|45|23|6|44|22|18|31|47|5|43|7|4|17|20|30|42|19|3|2|32|14|15|16|27|28|29|40|41|1|33|35"},"21":{"Chair0":"53|26|13|50|10|48|35|8|20|45|43|17|42|3|15|2|14","Chair1":"25|12|24|37|23|21|34|32|5|18|31|44|30|16|29|28|40","Chair2":"52|39|51|38|11|36|49|9|47|46|33|7|19|4|41|27|1","Bottom":"6|22|0","Total":"53|52|25|26|39|12|13|51|24|50|38|37|10|11|23|48|36|21|35|49|34|8|9|32|20|47|5|45|46|18|43|33|31|17|7|44|42|19|30|3|4|16|15|41|29|2|27|28|14|1|40|6|22|0"},"22":{"Chair0":"53|39|51|50|37|49|36|23|45|32|6|19|44|43|30|42|41","Chair1":"13|10|9|22|35|46|33|7|5|18|4|17|29|2|15|1|14","Chair2":"52|26|25|38|24|48|21|34|47|8|20|31|3|16|28|27|40","Bottom":"11|12|0","Total":"53|52|13|39|26|10|51|25|9|50|38|22|37|24|35|49|48|46|36|21|33|23|34|7|45|47|5|32|8|18|6|20|4|19|31|17|44|3|29|43|16|2|30|28|15|42|27|1|41|40|14|11|12|0"},"23":{"Chair0":"53|52|39|26|38|25|36|35|46|33|45|17|30|43|42|27|40","Chair1":"13|0|51|12|24|11|23|9|34|21|8|6|5|18|16|3|2","Chair2":"50|37|49|22|48|47|20|7|32|19|44|4|29|41|28|15|14","Bottom":"1|31|10","Total":"53|50|13|52|37|0|39|49|51|26|22|12|38|48|24|25|47|11|36|20|23|35|7|9|46|32|34|33|19|21|45|44|8|17|4|6|30|29|5|43|41|18|42|28|16|27|15|3|40|14|2|1|31|10"},"24":{"Chair0":"53|39|51|38|50|37|10|23|36|48|35|47|45|32|43|30|27","Chair1":"52|0|25|49|8|46|20|7|6|44|4|17|29|42|15|28|41","Chair2":"13|26|12|24|22|9|34|21|19|18|31|16|3|2|1|14|40","Bottom":"5|33|11","Total":"53|13|52|39|26|0|51|12|25|38|24|49|50|22|8|37|9|46|10|34|20|23|21|7|36|19|6|48|18|44|35|31|4|47|16|17|45|3|29|32|2|42|43|1|15|30|14|28|27|40|41|5|33|11"},"25":{"Chair0":"39|26|25|37|49|23|7|45|32|44|31|30|42|29|28|40|27","Chair1":"52|38|51|11|22|48|35|8|21|34|47|20|33|19|18|4|41","Chair2":"53|13|12|50|24|36|9|46|6|5|43|17|16|3|15|2|14","Bottom":"1|10|0","Total":"39|53|52|26|13|38|25|12|51|37|50|11|49|24|22|23|36|48|7|9|35|45|46|8|32|6|21|44|5|34|31|43|47|30|17|20|42|16|33|29|3|19|28|15|18|40|2|4|27|14|41|1|10|0"}},"NewUserSpecCards":{"1_0_1":[16,9,10,7,14,11,12,8,22],"1_1_2":[16,9,10,7,14,11,12,8,22],"1_2_2":[11,12,8,22,6,23,15,24,20,25],"1_1_3":[16,9,10,7,14,11,12,8,22],"1_2_3":[11,12,8,22,6,23,15,24,20,25],"2_0_1":[4,13,17,5],"2_1_2":[4,13,17,5,2],"2_2_2":[4,13,17,5,2]},"NewUserDealCardGroups":[{"Chair0":"53|13|25|12|48|22|9|45|32|19|6|18|44|5|30|43|14","Chair1":"2|49|23|10|31|17|4|11|8|0|3|16|29|42|38|51|26","Chair2":"50|24|7|20|46|33|39|52|1|27|40|28|41|21|34|47|36","Bottom":"15|35|37","Total":"53|50|2|13|24|49|25|7|23|12|20|10|48|46|31|22|33|17|9|39|4|45|52|11|32|1|8|19|27|0|6|40|3|18|28|16|44|41|29|5|21|42|30|34|38|43|47|51|14|36|26|15|35|37"},{"Chair0":"13|26|39|51|38|37|11|35|22|30|3|41|15|40|27|14|24","Chair1":"0|9|10|23|36|49|48|21|8|44|5|43|17|42|29|2|28","Chair2":"16|50|53|31|18|12|25|34|4|6|19|32|45|7|20|33|46","Bottom":"1|47|52","Total":"13|0|16|26|9|50|39|10|53|51|23|31|38|36|18|37|49|12|11|48|25|35|21|34|22|8|4|30|44|6|3|5|19|41|43|32|15|17|45|40|42|7|27|29|20|14|2|33|24|28|46|1|47|52"},{"Chair0":"52|53|0|38|7|46|6|32|44|18|5|14|27|40|1|2|15","Chair1":"16|3|37|24|26|39|12|23|36|49|9|22|35|4|17|30|41","Chair2":"19|45|25|51|11|50|48|8|21|34|47|20|33|43|29|42|28","Bottom":"31|10|13","Total":"52|19|16|53|45|3|0|25|37|38|51|24|7|11|26|46|50|39|6|48|12|32|8|23|44|21|36|18|34|49|5|47|9|14|20|22|27|33|35|40|43|4|1|29|17|2|42|30|15|28|41|31|10|13"},{"Chair0":"52|53|39|26|51|25|37|11|23|36|49|10|7|42|28|40|14","Chair1":"13|6|32|45|5|18|31|17|30|43|38|50|41|33|46|48|22","Chair2":"27|2|4|44|19|8|21|34|47|1|24|15|0|35|9|16|29","Bottom":"3|20|12","Total":"52|27|13|53|2|6|39|4|32|26|44|45|51|19|5|25|8|18|37|21|31|11|34|17|23|47|30|36|1|43|49|24|38|10|15|50|7|0|41|42|35|33|28|9|46|40|16|48|14|29|22|3|20|12"},{"Chair0":"52|53|26|12|25|38|11|37|22|47|33|45|31|43|30|15|41","Chair1":"4|24|5|44|19|32|20|46|9|35|40|34|10|23|36|39|1","Chair2":"8|17|18|6|7|21|48|2|28|13|0|3|16|42|27|49|50","Bottom":"14|29|51","Total":"52|8|4|53|17|24|26|18|5|12|6|44|25|7|19|38|21|32|11|48|20|37|2|46|22|28|9|47|13|35|33|0|40|45|3|34|31|16|10|43|42|23|30|27|36|15|49|39|41|50|1|14|29|51"},{"Chair0":"53|39|51|37|23|48|34|33|46|7|20|31|18|43|29|15|40","Chair1":"27|14|28|41|3|16|47|35|10|11|12|45|19|6|0|26|52","Chair2":"8|21|22|9|36|49|5|32|25|38|24|1|2|42|4|17|30","Bottom":"44|50|13","Total":"53|8|27|39|21|14|51|22|28|37|9|41|23|36|3|48|49|16|34|5|47|33|32|35|46|25|10|7|38|11|20|24|12|31|1|45|18|2|19|43|42|6|29|4|0|15|17|26|40|30|52|44|50|13"},{"Chair0":"52|13|0|12|49|36|23|48|9|5|18|31|44|42|16|3|28","Chair1":"45|19|6|1|14|29|51|25|50|37|11|35|34|46|20|4|43","Chair2":"32|39|53|41|15|2|27|47|21|8|30|17|22|7|26|10|33","Bottom":"40|24|38","Total":"52|32|45|13|39|19|0|53|6|12|41|1|49|15|14|36|2|29|23|27|51|48|47|25|9|21|50|5|8|37|18|30|11|31|17|35|44|22|34|42|7|46|16|26|20|3|10|4|28|33|43|40|24|38"},{"Chair0":"53|39|38|25|24|11|36|10|21|46|32|44|30|42|28|40|14","Chair1":"0|13|26|1|27|18|6|7|34|9|23|19|52|51|49|22|20","Chair2":"33|12|50|37|48|35|47|8|45|5|31|4|17|3|16|29|41","Bottom":"2|15|43","Total":"53|33|0|39|12|13|38|50|26|25|37|1|24|48|27|11|35|18|36|47|6|10|8|7|21|45|34|46|5|9|32|31|23|44|4|19|30|17|52|42|3|51|28|16|49|40|29|22|14|41|20|2|15|43"}]},"NoShuffStrategy":{"BombLow":1,"BombHight":3,"ThreeLow":2,"ThreeHight":5,"StraightLow":1,"StraightHight":2},"NoShuffCardValue":{"2":13,"3":1,"4":2,"5":3,"6":4,"7":5,"8":6,"9":7,"10":8,"J":9,"Q":10,"K":11,"A":12,"Joker Small":14,"Joker Big":15},"NoShuffCardType":{"2K":100,"Bomb":20,"Abt_Three":5,"Three":5,"Abt_Couple":5,"Straight":5,"Couple":5,"Single":5},"NoShuffCountValue":{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":10,"11":11,"12":12,"13":13,"14":14,"15":15,"16":16,"17":17,"18":18,"19":19,"20":20},"NoShuffProbability":{"22039":100,"421":100,"22040":100,"22041":100,"22042":100,"159":100},"NoShuff2KProbability":{"22039":10,"421":10,"22040":10,"22041":10,"22042":5,"159":50},"HandCardScore":{"v1":{"maxReshuffleTimes":5,"maxBombsPerHand":999,"maxSinglesPerHand":999,"maxLandlordAdvantage":999,"maxPotentialLandlordScore":999,"maxSpread":999,"upperThreshold":999,"lowerThreshold":-42},"roomids":{"420":"v1","742":"v1"}}};
+
+// ==================== INIT ====================
+loadData(embeddedJSON);
+</script>
+</body>
+</html>
